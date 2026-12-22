@@ -1,321 +1,325 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState, useCallback } from "react"
 import { useRouter } from "next/navigation"
-import { Mail, Phone, MapPin, Send, CheckCircle } from "lucide-react"
+import { Phone, Send, ShieldCheck, MessageSquare } from "lucide-react"
+import { normalizePhone10, isBlockedOrFakePhone10, recordSubmittedPhone } from "@/lib/form-protection"
+
+type FormState = { name: string; mobile: string; plotCategory: string; visitDate: string }
+const EMPTY_FORM: FormState = { name: "", mobile: "", plotCategory: "Executive Villa Plot (1,130 - 1,500 Sq.Ft)", visitDate: "" }
+type SubmitStatus = "idle" | "error" | "name" | "phone"
 
 export default function ContactSection() {
-  const [formState, setFormState] = useState({
-    name: "",
-    mobile: "",
-    message: "",
-  })
   const router = useRouter()
+  const [formState, setFormState] = useState<FormState>(EMPTY_FORM)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [submitStatus, setSubmitStatus] = useState<"idle" | "success" | "error">("idle")
-  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [submitStatus, setSubmitStatus] = useState<SubmitStatus>("idle")
+  const [honeypot, setHoneypot] = useState("")
 
-  useEffect(() => {
-    const suppress = typeof window !== "undefined" ? sessionStorage.getItem("contactModalSuppress") : null
-    if (suppress === "true") {
-      sessionStorage.removeItem("contactModalSuppress")
-      setIsModalOpen(false)
-    } else {
-      setIsModalOpen(true)
-    }
+  const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target
+    setFormState(prev => ({ ...prev, [name]: value }))
+    setSubmitStatus("idle")
   }, [])
 
-  const renderContactForm = () => (
-    <div className="bg-background/60 backdrop-blur-sm border-2 border-primary/20 p-5 sm:p-6 lg:p-8 rounded-3xl shadow-xl">
-      {submitStatus === "success" ? (
-        <div className="py-5 sm:py-8 text-center">
-          <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-primary/20 border-2 border-primary/50 flex items-center justify-center mx-auto mb-4 sm:mb-6">
-            <svg className="w-8 h-8 sm:w-10 sm:h-10 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-            </svg>
-          </div>
-          <h3 className="text-xl sm:text-2xl font-bold text-primary mb-2">Message Sent Successfully!</h3>
-          <p className="text-primary/60 text-sm sm:text-base">We'll get back to you as soon as possible.</p>
-        </div>
-      ) : (
-        <form onSubmit={handleSubmit} className="space-y-2 sm:space-y-3">
-          <input type="hidden" name="from_name" value="Contact Form Website" />
-          <input type="checkbox" name="botcheck" className="hidden" style={{ display: "none" }} />
-
-          <div className="grid sm:grid-cols-2 gap-2 sm:gap-3">
-            <div>
-              <label htmlFor="name" className="block text-primary font-semibold mb-2 text-sm">
-                Full Name <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="text"
-                id="name"
-                name="name"
-                value={formState.name}
-                onChange={handleChange}
-                required
-                className="w-full px-4 py-2 sm:py-2.5 bg-primary/5 border-2 border-primary/20 rounded-xl text-primary placeholder:text-primary/40 focus:border-primary focus:outline-none transition-all text-sm sm:text-base"
-                placeholder="John Doe"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="mobile" className="block text-primary font-semibold mb-2 text-sm">
-                Mobile Number <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="tel"
-                id="mobile"
-                name="mobile"
-                value={formState.mobile}
-                onChange={handleChange}
-                required
-                className="w-full px-4 py-2 sm:py-2.5 bg-primary/5 border-2 border-primary/20 rounded-xl text-primary placeholder:text-primary/40 focus:border-primary focus:outline-none transition-all text-sm sm:text-base"
-                placeholder="+91 9922638418"
-              />
-            </div>
-          </div>
-
-        
-
-          <div>
-            <label htmlFor="message" className="block text-primary font-semibold mb-2 text-sm">
-              Message <span className="text-red-500">*</span>
-            </label>
-            <textarea
-              id="message"
-              name="message"
-              value={formState.message}
-              onChange={handleChange}
-              required
-              rows={2}
-              className="w-full px-4 py-2 sm:py-2.5 bg-primary/5 border-2 border-primary/20 rounded-xl text-primary placeholder:text-primary/40 focus:border-primary focus:outline-none transition-all resize-none text-sm sm:text-base"
-              placeholder="Tell us more about your inquiry..."
-            />
-          </div>
-
-          {submitStatus === "error" && (
-            <div className="p-3 sm:p-4 bg-red-500/10 border-2 border-red-500/30 rounded-xl text-red-400 text-sm flex items-start gap-2">
-              <svg className="w-5 h-5 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              <span>Please fill in all required fields and try again.</span>
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full px-6 py-3.5 sm:py-4 bg-primary hover:bg-primary/90 text-white rounded-xl font-semibold text-sm sm:text-base flex items-center justify-center gap-2 transition-all hover:shadow-lg hover:scale-[1.02] disabled:opacity-70 disabled:cursor-not-allowed disabled:hover:scale-100"
-          >
-            {isSubmitting ? (
-              <>
-                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                Sending Message...
-              </>
-            ) : (
-              <>
-                <span>Send Message</span>
-                <Send size={18} />
-              </>
-            )}
-          </button>
-        </form>
-      )}
-    </div>
-  )
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    setFormState({
-      ...formState,
-      [e.target.name]: e.target.value,
-    })
-  }
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    setIsSubmitting(true)
+  const handleMobileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = e.target.value.replace(/\D/g, "").slice(0, 10)
+    setFormState(prev => ({ ...prev, mobile: raw }))
     setSubmitStatus("idle")
+  }, [])
 
-    if (!formState.name || !formState.mobile  || !formState.message) {
-      setSubmitStatus("error")
-      setIsSubmitting(false)
-      setTimeout(() => setSubmitStatus("idle"), 3000)
+  const handleSubmit = useCallback(async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+
+    if (honeypot.trim() !== "") return
+
+    const { name, mobile, plotCategory, visitDate } = formState
+    const trimmedName = name.trim()
+    if (!trimmedName) {
+      setSubmitStatus("name")
       return
     }
 
+    const phone10 = normalizePhone10(mobile)
+    if (isBlockedOrFakePhone10(phone10)) {
+      setSubmitStatus("phone")
+      return
+    }
+
+    setIsSubmitting(true)
+    setSubmitStatus("idle")
+
     try {
+      const formData = new FormData()
+      formData.append("access_key", "4a812223-4e48-4fb5-8cef-4ecbbc996bf6")
+      formData.append("name", trimmedName)
+      formData.append("subject", `New Inquiry: Mahalaxmi Nagar 51 (${plotCategory})`)
+      formData.append(
+        "message",
+        `Name: ${trimmedName}\nMobile: ${phone10}\nPlot Category: ${plotCategory}\nPreferred Visit Date: ${visitDate || "Not Specified"}\nAssigned Desk: Umesh Wandhare (+91 9922638418)`
+      )
+
       const res = await fetch("https://api.web3forms.com/submit", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({
-          access_key: "4a812223-4e48-4fb5-8cef-4ecbbc996bf6", // 🔑 Replace with your Web3Forms access key
-          name: formState.name,
-          mobile: formState.mobile,
-          message: formState.message,
-        }),
+        body: formData,
       })
+
       const data = await res.json()
+
       if (data.success) {
-        setSubmitStatus("success")
-        setFormState({ name: "", mobile: "",  message: "" })
+        recordSubmittedPhone(phone10)
+        if (typeof window !== "undefined") {
+          localStorage.setItem("formSubmitted", "true")
+          localStorage.setItem("formSubmittedAt", Date.now().toString())
+          sessionStorage.setItem("hideContactPopupOnce", "true")
+        }
         router.push("/thank-you")
       } else {
         setSubmitStatus("error")
-        setTimeout(() => setSubmitStatus("idle"), 3000)
+        setIsSubmitting(false)
       }
-    } catch (error) {
-      console.error(error)
+    } catch {
       setSubmitStatus("error")
-      setTimeout(() => setSubmitStatus("idle"), 3000)
-    } finally {
       setIsSubmitting(false)
     }
-  }
+  }, [formState, honeypot, router])
 
   return (
-    <>
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-          <div
-            className="absolute inset-0"
-            onClick={() => setIsModalOpen(false)}
-          />
-          <div className="relative w-full max-w-xl mx-auto max-h-[90vh] overflow-y-auto">
-            <div className="rounded-3xl bg-background/95 border border-primary/20 shadow-2xl overflow-hidden">
-              <div className="flex items-center justify-between gap-4 px-4 py-3 border-b border-primary/10">
-                <div>
-                  <p className="text-sm font-semibold text-primary">Contact Us</p>
-                  <p className="text-xs text-primary/70">Send us a message now</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="text-primary/70 hover:text-primary transition-colors text-2xl leading-none"
-                  aria-label="Close contact modal"
-                >
-                  ×
-                </button>
-              </div>
-              <div className="p-3 sm:p-4">
-                {renderContactForm()}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-      <section id="contact" className="py-12 sm:py-16 lg:py-24 bg-gradient-to-b from-background to-background/80 relative overflow-hidden">
-      {/* Background Decorations */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-0 right-0 w-64 h-64 sm:w-96 sm:h-96 bg-primary/5 rounded-full blur-3xl transform translate-x-1/2 -translate-y-1/2" />
-        <div className="absolute bottom-0 left-0 w-64 h-64 sm:w-96 sm:h-96 bg-primary/5 rounded-full blur-3xl transform -translate-x-1/2 translate-y-1/2" />
-      </div>
+    <section id="contact" className="py-14 sm:py-20 bg-white border-b border-stone-100">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
 
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="text-center mb-10 sm:mb-12 lg:mb-16">
-          <div className="inline-flex items-center gap-2 px-4 py-2 bg-primary/10 rounded-full mb-4">
-            <div className="w-2 h-2 bg-primary rounded-full animate-pulse" />
-            <span
-              style={{ fontFamily: "var(--font-heading)" }}
-              className="text-primary font-semibold text-xs sm:text-sm uppercase tracking-wider"
-            >
-              Get in Touch
-            </span>
+        {/* Section Header */}
+        <div className="text-center max-w-2xl mx-auto mb-12">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#C9862b]/15 text-[#a86a1a] text-xs font-bold uppercase tracking-wider mb-2">
+            <ShieldCheck size={12} className="text-[#C9862b]" />
+            DIRECT DEVELOPER DESK
           </div>
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-primary mb-3 sm:mb-4">
-            Contact Us
+          <h2
+            className="text-2xl sm:text-4xl font-extrabold text-[#1e3831] leading-tight mb-2"
+            style={{ fontFamily: "'Poppins', sans-serif" }}
+          >
+            Connect with <span style={{ color: "#C9862b" }}>Mahalaxmi Infra</span>
           </h2>
-          <p className="text-primary/60 text-base sm:text-lg max-w-2xl mx-auto px-4">
-            Have a question or ready to get started? We'd love to hear from you.
+          <p className="text-xs sm:text-sm text-stone-600">
+            Book a complimentary site visit, request pricing sheets, or check bank loan eligibility.
           </p>
         </div>
 
-        <div className="grid lg:grid-cols-5 gap-8 lg:gap-10">
-          {/* Contact Information - Left Side */}
-          <div className="lg:col-span-2 space-y-4 sm:space-y-5">
-            {/* Contact Cards */}
-            <a
-              href="tel:+919922638418"
-              className="group flex items-start gap-4 p-4 sm:p-5 bg-gradient-to-br from-primary/5 to-primary/10 hover:from-primary/10 hover:to-primary/15 rounded-2xl border border-primary/10 hover:border-primary/30 transition-all duration-300 hover:shadow-lg hover:scale-[1.02]"
-            >
-              <div className="flex-shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-primary flex items-center justify-center text-white group-hover:scale-110 transition-transform duration-300">
-                <Phone size={22} className="sm:w-6 sm:h-6" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h3
-                  style={{ fontFamily: "var(--font-heading)" }}
-                  className="font-bold text-primary text-sm sm:text-base mb-1"
-                >
-                  Phone
+        {/* 2-Column Grid */}
+        <div className="grid lg:grid-cols-[1fr_1.3fr] gap-8 lg:gap-12 items-start">
+
+          {/* Left: Contact Card */}
+          <div className="rounded-2xl p-6 sm:p-8 bg-stone-50 border border-stone-200">
+            <div className="flex items-center gap-3 pb-5 border-b border-stone-200">
+              <img
+                src="/Malaxmi-Final-Logo.-2png.png"
+                alt="Mahalaxmi Infra Logo"
+                className="w-12 h-12 object-contain"
+              />
+              <div>
+                <span className="text-[10px] font-bold text-[#C9862b] uppercase tracking-wider block">
+                  FOUNDER &amp; REPRESENTATIVE
+                </span>
+                <h3 className="text-lg font-extrabold text-stone-900 leading-tight">
+                  Umesh Wandhare
                 </h3>
-                <p className="text-primary/70 group-hover:text-primary transition-colors text-sm sm:text-base">
+                <p className="text-xs text-stone-500">Mahalaxmi Infra Direct Desk</p>
+              </div>
+            </div>
+
+            <div className="py-5 space-y-3 text-xs">
+              <div className="flex justify-between pb-2 border-b border-stone-200/60">
+                <span className="text-stone-500">Project MahaRERA:</span>
+                <span className="font-bold text-[#1e3831]">PP1190002602003</span>
+              </div>
+              <div className="flex justify-between pb-2 border-b border-stone-200/60">
+                <span className="text-stone-500">Agent MahaRERA:</span>
+                <span className="font-bold text-[#1e3831]">A50500034049</span>
+              </div>
+              <div className="flex justify-between pb-2 border-b border-stone-200/60">
+                <span className="text-stone-500">Official Phone:</span>
+                <a href="tel:+919922638418" className="font-bold text-[#C9862b] hover:underline">
                   +91 9922638418
-                </p>
-                <p className="text-primary/40 text-xs mt-1">Available Everyday, 7am To 7pm</p>
+                </a>
               </div>
-            </a>
-
-            <a
-              href="mailto:umeshwandhare19@gmail.com"
-              className="group flex items-start gap-4 p-4 sm:p-5 bg-gradient-to-br from-primary/5 to-primary/10 hover:from-primary/10 hover:to-primary/15 rounded-2xl border border-primary/10 hover:border-primary/30 transition-all duration-300 hover:shadow-lg hover:scale-[1.02]"
-            >
-              <div className="flex-shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-primary flex items-center justify-center text-white group-hover:scale-110 transition-transform duration-300">
-                <Mail size={22} className="sm:w-6 sm:h-6" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h3
-                  style={{ fontFamily: "var(--font-heading)" }}
-                  className="font-bold text-primary text-sm sm:text-base mb-1"
-                >
-                  Email
-                </h3>
-                <p className="text-primary/70 group-hover:text-primary transition-colors text-sm sm:text-base break-all">
+              <div className="flex justify-between pb-2 border-b border-stone-200/60">
+                <span className="text-stone-500">Email ID:</span>
+                <a href="mailto:umeshwandhare19@gmail.com" className="font-medium text-stone-800 hover:underline">
                   umeshwandhare19@gmail.com
-                </p>
-                <p className="text-primary/40 text-xs mt-1">We'll respond within 24 hours</p>
+                </a>
               </div>
-            </a>
+              <div className="pt-1 text-stone-600 leading-relaxed text-[11px] pb-2 border-b border-stone-200/60">
+                <strong>Head Office:</strong> Flat 103/104, Laxmivihar Apartment, Wardha Road, Somalwada, Nagpur 440025
+              </div>
+              <div className="pt-1 text-stone-600 leading-relaxed text-[11px]">
+                <strong>Site Location:</strong> Mouza Sumthana, Touching Samruddhi Mahamarg Corridor, Nagpur (441106)
+              </div>
+            </div>
 
-            <div className="group flex items-start gap-4 p-4 sm:p-5 bg-gradient-to-br from-primary/5 to-primary/10 rounded-2xl border border-primary/10">
-              <div className="flex-shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-primary flex items-center justify-center text-white">
-                <MapPin size={22} className="sm:w-6 sm:h-6" />
+            <div className="grid grid-cols-2 gap-2 pt-2">
+              <a
+                href="tel:+919922638418"
+                className="py-2.5 rounded-xl bg-[#1e3831] text-white text-xs font-bold hover:bg-[#284a42] transition-colors flex items-center justify-center gap-1.5"
+              >
+                <Phone size={13} className="text-[#C9862b]" />
+                Call Desk
+              </a>
+              <a
+                href="https://wa.me/919922638418?text=Hi%2C%20I%20am%20interested%20in%20Mahalaxmi%20Nagar%2051%20Anaya."
+                target="_blank"
+                rel="noopener noreferrer"
+                className="py-2.5 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 text-xs font-bold hover:bg-emerald-100 transition-colors flex items-center justify-center gap-1.5"
+              >
+                <MessageSquare size={13} className="text-emerald-600" />
+                WhatsApp
+              </a>
+            </div>
+          </div>
+
+          {/* Right: Lead Capture Form */}
+          <div className="rounded-2xl p-6 sm:p-8 bg-white border border-stone-200 shadow-md">
+            <h3 className="text-lg sm:text-xl font-extrabold text-[#1e3831] mb-1">
+              Request Project Brochure &amp; Price Breakdown
+            </h3>
+            <p className="text-xs text-stone-500 mb-6">
+              Enter your details to receive the high-resolution master layout and payment plan.
+            </p>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              {/* Honeypot field for bot mitigation */}
+              <input
+                type="text"
+                name="b_phone"
+                value={honeypot}
+                onChange={(e) => setHoneypot(e.target.value)}
+                tabIndex={-1}
+                autoComplete="off"
+                className="hidden"
+              />
+
+              {/* Full Name */}
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1">
+                  Full Name *
+                </label>
+                <input
+                  type="text"
+                  name="name"
+                  required
+                  placeholder="e.g. Ramesh Sharma"
+                  value={formState.name}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2.5 rounded-xl border border-stone-300 focus:border-[#C9862b] focus:ring-1 focus:ring-[#C9862b] text-xs sm:text-sm outline-hidden transition-all"
+                />
               </div>
-              <div className="flex-1 min-w-0">
-                <h3
-                  style={{ fontFamily: "var(--font-heading)" }}
-                  className="font-bold text-primary text-sm sm:text-base mb-1"
+
+              {/* Mobile Number */}
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1">
+                  10-Digit Mobile Number *
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-stone-500">
+                    +91
+                  </span>
+                  <input
+                    type="tel"
+                    name="mobile"
+                    required
+                    maxLength={10}
+                    placeholder="98765 43210"
+                    value={formState.mobile}
+                    onChange={handleMobileChange}
+                    className="w-full pl-12 pr-4 py-2.5 rounded-xl border border-stone-300 focus:border-[#C9862b] focus:ring-1 focus:ring-[#C9862b] text-xs sm:text-sm outline-hidden transition-all"
+                  />
+                </div>
+              </div>
+
+              {/* Plot Tier Selection */}
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1">
+                  Interested Plot Category
+                </label>
+                <select
+                  name="plotCategory"
+                  value={formState.plotCategory}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2.5 rounded-xl border border-stone-300 focus:border-[#C9862b] focus:ring-1 focus:ring-[#C9862b] text-xs sm:text-sm outline-hidden transition-all bg-white"
                 >
-                  Address
-                </h3>
-                <p className="text-primary/70 text-sm sm:text-base">
-                  Nagpur, Maharashtra<br />India 441106
-                </p>
+                  <option value="Executive Villa Plot (1,130 - 1,500 Sq.Ft)">
+                    Executive Villa Plot (1,130 – 1,500 Sq.Ft)
+                  </option>
+                  <option value="Premium Boulevard Plot (1,800 - 2,500 Sq.Ft)">
+                    Premium Boulevard Plot (1,800 – 2,500 Sq.Ft)
+                  </option>
+                  <option value="Clubhouse Enclave Plot (1,500 - 2,200 Sq.Ft)">
+                    Clubhouse Enclave Plot (1,500 – 2,200 Sq.Ft)
+                  </option>
+                  <option value="Royal Estate Corner Plot (3,000 - 5,000 Sq.Ft)">
+                    Royal Estate Corner Plot (3,000 – 5,000 Sq.Ft)
+                  </option>
+                </select>
               </div>
-            </div>
 
-            {/* Trust Badges */}
-            <div className="hidden lg:block pt-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="flex items-center gap-2 p-3 bg-primary/5 rounded-xl">
-                  <CheckCircle className="w-5 h-5 text-primary flex-shrink-0" />
-                  <span className="text-xs text-primary/70">Quick Response</span>
-                </div>
-                <div className="flex items-center gap-2 p-3 bg-primary/5 rounded-xl">
-                  <CheckCircle className="w-5 h-5 text-primary flex-shrink-0" />
-                  <span className="text-xs text-primary/70">Free Consultation</span>
-                </div>
+              {/* Visit Date */}
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-stone-700 mb-1">
+                  Preferred Visit Date (Optional)
+                </label>
+                <input
+                  type="date"
+                  name="visitDate"
+                  value={formState.visitDate}
+                  onChange={handleChange}
+                  className="w-full px-4 py-2.5 rounded-xl border border-stone-300 focus:border-[#C9862b] focus:ring-1 focus:ring-[#C9862b] text-xs sm:text-sm outline-hidden transition-all bg-white"
+                />
               </div>
-            </div>
+
+              {/* Status alerts */}
+              {submitStatus === "name" && (
+                <div className="p-3 rounded-xl bg-red-50 text-red-700 text-xs">
+                  Please enter your full name.
+                </div>
+              )}
+              {submitStatus === "phone" && (
+                <div className="p-3 rounded-xl bg-red-50 text-red-700 text-xs">
+                  Please enter a valid 10-digit Indian mobile number.
+                </div>
+              )}
+              {submitStatus === "error" && (
+                <div className="p-3 rounded-xl bg-red-50 text-red-700 text-xs">
+                  Submission failed. Please call our sales desk directly.
+                </div>
+              )}
+
+              {/* Submit Button */}
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full py-3.5 rounded-xl text-white font-bold text-xs sm:text-sm uppercase tracking-wider transition-all duration-300 shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                style={{
+                  background: "linear-gradient(135deg, #C9862b 0%, #a86a1a 100%)",
+                }}
+              >
+                {isSubmitting ? (
+                  <span>Submitting Inquiry...</span>
+                ) : (
+                  <>
+                    <Send size={14} />
+                    <span>Send Inquiry &amp; Get Price List</span>
+                  </>
+                )}
+              </button>
+
+              <p className="text-[10px] text-stone-400 text-center">
+                Your data is strictly confidential. Zero spam guarantee.
+              </p>
+            </form>
           </div>
 
-          {/* Contact Form - Right Side */}
-          <div className="lg:col-span-3">
-            {renderContactForm()}
-          </div>
         </div>
+
       </div>
     </section>
-    </>
   )
 }

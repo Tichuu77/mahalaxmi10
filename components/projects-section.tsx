@@ -1,387 +1,294 @@
 "use client"
 
-import { useState, useRef, useEffect, useMemo } from "react"
-import { ArrowRight, MapPin, Phone } from "lucide-react"
+import { useState } from "react"
+import { Phone, ShieldCheck, CheckCircle2, Sparkles, Maximize2, ChevronDown, Building2 } from "lucide-react"
 
-export type Project = {
-  id: number
+type PlotCategory = {
+  id: string
   title: string
+  sizeRange: string
+  facing: string
+  priceStarting: string
   image: string
-  description: string
-  location: string
-  status: string
+  tag: string
+  highlights: string[]
 }
 
-const getProjectNumber = (title: string): number => {
-  const match = title.match(/(\d+)/)
-  if (match) {
-    return parseInt(match[1], 10)
-  }
-  if (title.includes("Tattva Apas")) return 46.5
-  return 0
-}
+const PLOT_COLLECTIONS: PlotCategory[] = [
+  {
+    id: "executive",
+    title: "Executive Villa Plots",
+    sizeRange: "1,130 – 1,500 Sq.Ft",
+    facing: "East / West Facing Available",
+    priceStarting: "Starting ₹35.4 Lakh*",
+    image: "/m51-entrance-gate.jpeg",
+    tag: "Most Popular",
+    highlights: ["9m & 12m Concrete Roads", "Ideal for 3-4 BHK Villas", "Up to 90% Bank Loan"],
+  },
+  {
+    id: "boulevard",
+    title: "Premium Boulevard Plots",
+    sizeRange: "1,800 – 2,500 Sq.Ft",
+    facing: "Central Garden & Park Facing",
+    priceStarting: "Pricing on Request",
+    image: "/m51-clock-tower.jpeg",
+    tag: "Garden Facing",
+    highlights: ["12m & 18m Tree Boulevards", "Direct Park Frontage", "Spacious Private Lawns"],
+  },
+  {
+    id: "clubhouse",
+    title: "Clubhouse Enclave Plots",
+    sizeRange: "1,500 – 2,200 Sq.Ft",
+    facing: "Clubhouse & Turf Facing",
+    priceStarting: "Lifestyle Premium",
+    image: "/m51-football-ground.jpeg",
+    tag: "Amenities Enclave",
+    highlights: ["30-Sec Walk to Pool", "Steps from Sports Turfs", "Children’s Creche Nearby"],
+  },
+  {
+    id: "estate",
+    title: "Royal Estate Corner Plots",
+    sizeRange: "3,000 – 5,000 Sq.Ft",
+    facing: "Double-Side Open Corner",
+    priceStarting: "Flagship Luxury",
+    image: "/m51-reception.jpeg",
+    tag: "Exclusive Release",
+    highlights: ["Dual Road Frontages", "Maximum Privacy", "Perfect for Private Mansions"],
+  },
+]
 
-const sortProjectsDescending = <T extends { title: string }>(list: T[]): T[] => {
-  return [...list].sort((a, b) => {
-    const numA = getProjectNumber(a.title)
-    const numB = getProjectNumber(b.title)
-    return numB - numA
-  })
-}
-
-export const projects = {
-  ongoing: sortProjectsDescending([
-    {
-      id: 1,
-      title: "Mahalaxmi Nagar-31",
-      image: "/ongoingProject8.webp",
-      description: "Ready to move residential layout on Besa-Pipla Road, opposite Zudio & Croma. Prime location with up to 90% bank finance.",
-      location: "MOUZA - BESA",
-      status: "ongoing"
-    },
-    {
-      id: 2,
-      title: "Mahalaxmi Nagar-39",
-      image: "/ongoingProject5.webp",
-      description: "New project on Katol Road, Fetri (Chicholi), touching Outer Ring Road. Fully developed NMRDA & RL sanctioned.",
-      location: "MOUZA - FETRI",
-      status: "ongoing"
-    },
-    {
-      id: 3,
-      title: "Mahalaxmi Nagar-41",
-      image: "/ongoingProject3.webp",
-      description: "Premium layout near Samruddhi Mahamarg with clubhouse & swimming pool. NMRDA + RL approved. Up to 90% finance.",
-      location: "MOUZA - GOMGAON",
-      status: "ongoing"
-    },
-    {
-      id: 4,
-      title: "Mahalaxmi Nagar - 42",
-      image: "/ongoingProject2.webp",
-      description: "Well-connected plots near Jamtha, Wardha Road. NMRDA & RL sanctioned with excellent amenities.",
-      location: "MOUZA - JAMTHA",
-      status: "ongoing"
-    },
-    {
-      id: 5,
-      title: "Mahalaxmi Nagar - 43",
-      image: "/ongoingProject10.webp",
-      description: "Ready-to-move plots behind Royal Gondwana School, Shankarpur. Fully developed with 90% finance.",
-      location: "MOUZA - SHANKARPUR",
-      status: "ongoing"
-    },
-    {
-      id: 6,
-      title: "Mahalaxmi Nagar - 44",
-      image: "/M-44.jpg",
-      description: "Mahalaxmi Developers launched the project Mahalaxmi Nagar 44. The layout is NIT / NMRDA sanctioned with RL. Bank finance is available 75% to 80% from any nationalized bank.",
-      location: "MOUZA - TARODI",
-      status: "ongoing"
-    },
-    {
-      id: 7,
-      title: "Mahalaxmi Nagar - 45",
-      image: "/project_M-45.webp",
-      description: "Premium plotted development near Samruddhi Mahamarg, close to AIIMS, IIM, MIHAN & D-Mart.",
-      location: "MOUZA - SUMTHANA",
-      status: "ongoing"
-    },
-    {
-      id: 8,
-      title: "Mahalaxmi Nagar - 46",
-      image: "/project_M-46.jpg",
-      description: "Mahalaxmi Developers launched the project Mahalaxmi Nagar 46. The layout is NIT / NMRDA sanctioned with RL. Bank finance is available 75% to 80% from any nationalized bank.",
-      location: "MOUZA -  PANDHURNA UMRED ROAD",
-      status: "ongoing"
-    },
-    {
-      id: 9,
-      title: "Mahalaxmi Nagar - 47",
-      image: "/M-47-PROJECT.jpg",
-      description: "New launch behind Haldiram & AM Cinema on Koradi Road. NMRDA & RL approved with 90% finance.",
-      location: "KORADI ROAD (Behind Haldiram)",
-      status: "ongoing"
-    },
-    { id: 10, title: "Mahalaxmi Nagar - 49", image: "/project_M-49.jpeg", description: "Mahalaxmi Launches New Premium Residential Complex", location: "MOUZA - NCI", status: "ongoing" },
-  ]),
-  completed: sortProjectsDescending([
-    {
-      id: 11,
-      title: "Mahalaxmi Nagar - 37",
-      image: "/completedProject1.webp",
-      description: "NMRDA & RL sanctioned layout in Kotewada. 75-80% bank loan approved.",
-      location: "MOUZA - KOTEWADA",
-      status: "completed"
-    },
-    {
-      id: 12,
-      title: "Mahalaxmi Nagar - 35",
-      image: "/completedProject2.webp",
-      description: "Fully delivered premium layout with all amenities completed.",
-      location: "MOUZA - KOTEWADA",
-      status: "completed"
-    },
-    {
-      id: 13,
-      title: "Mahalaxmi Nagar - 34",
-      image: "/completedProject3.webp",
-      description: "Successfully delivered project with high appreciation value.",
-      location: "MOUZA - BAHADURA",
-      status: "completed"
-    },
-  ]),
-  upcoming: sortProjectsDescending([
-    { id: 14, title: "Mahalaxmi Nagar - 48", image: "/plotDef.avif", description: "", location: "", status: "upcoming" },
-    { id: 15, title: "Mahalaxmi Nagar - 50", image: "/plotDef.avif", description: "", location: "", status: "upcoming" },
-    { id: 16, title: "Mahalaxmi Nagar - 51", image: "/plotDef.avif", description: "", location: "", status: "upcoming" },
-    
-  ]),
-  
-}
-
-export function ProjectCard({ project, index }: { project: Project; index: number }) {
-  const [isHovered, setIsHovered] = useState(false)
-
-  const statusColors: Record<string, string> = {
-    completed: "bg-green-500/80 text-white border-green-500/40",
-    ongoing: "bg-blue-500/80 text-white border-blue-500/40",
-    upcoming: "bg-[#C9862b]/80 text-white border-[#C9862b]/40",
-  }
-
-  const statusLabels: Record<string, string> = {
-    completed: "✓ Completed",
-    ongoing: "⚡ Ongoing",
-    upcoming: "⏳ Upcoming",
-  }
-
-  const handleWhatsApp = () => {
-    const message = `Hi, I'm interested in the project "${project.title}" located at ${project.location}. Could you share more details?`
-    const url = `https://wa.me/919922638418?text=${encodeURIComponent(message)}`
-    window.open(url, "_blank")
-  }
-
-  return (
-    <div
-      className="group bg-gradient-to-br from-white/5 to-transparent rounded-xl overflow-hidden border border-[#30534A]/20 hover:border-[#C9862b]/40 hover:shadow-lg hover:shadow-[#30534A]/50 transition-all duration-300 hover:scale-105 relative"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-    >
-      {/* Shimmer effect - only on hover */}
-      {isHovered && (
-        <div className="absolute inset-0 bg-gradient-to-r from-[#C9862b]/0 via-[#C9862b]/20 to-[#C9862b]/0 translate-x-[-200%] group-hover:translate-x-[200%] transition-transform duration-1000 pointer-events-none"></div>
-      )}
-
-      {/* Image Container */}
-      <div className="relative h-48 md:h-64 overflow-hidden bg-black/50">
-        <img
-          src={project.image || "/placeholder.svg"}
-          alt={project.title}
-          loading="lazy"
-          width="400"
-          height="256"
-          className={`w-full h-full object-cover transition-transform duration-500 ${
-            isHovered ? "scale-110" : "scale-100"
-          }`}
-        />
-        
-        {/* Gradient Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent" />
-        
-        {/* Status Badge */}
-        <div className="absolute top-3 right-3">
-          <span className={`px-3 py-1.5 rounded-full text-xs font-semibold border backdrop-blur-sm ${statusColors[project.status] ?? ""}`}>
-            {statusLabels[project.status] ?? project.status}
-          </span>
-        </div>
-
-        {/* Title Overlay on Mobile */}
-        <div className="absolute bottom-0 left-0 right-0 p-4 md:hidden">
-          <h3 className="text-[#C9862b] font-bold text-lg drop-shadow-lg">
-            {project.title}
-          </h3>
-        </div>
-      </div>
-
-      {/* Content */}
-      <div className="p-4 md:p-6 relative z-10">
-        {/* Title - Desktop only */}
-        <h3 className="hidden md:block text-xl font-bold text-[#30534A] mb-2 group-hover:text-[#C9862b] transition-colors">
-          {project.title}
-        </h3>
-
-        {/* Location */}
-        {project.location && (
-          <div className="flex items-center gap-2 text-[#30534A]/60 mb-3">
-            <MapPin className="w-4 h-4 text-[#C9862b] flex-shrink-0" />
-            <p className="text-sm font-medium">{project.location}</p>
-          </div>
-        )}
-
-        {/* Description */}
-        {project.description && (
-          <p className="text-[#30534A]/60 text-xs md:text-sm mb-4 leading-relaxed line-clamp-2 md:line-clamp-3">
-            {project.description}
-          </p>
-        )}
-
-        {/* Action Button */}
-        <div className="flex gap-2">
-          <button
-            onClick={handleWhatsApp}
-            className="flex-1 bg-gradient-to-r from-[#30534A] to-[#C9862b] text-white py-2.5 md:py-3 px-4 rounded-lg font-semibold hover:shadow-lg hover:shadow-[#30534A]/50 transition-all flex items-center justify-center gap-2 group/btn"
-          >
-            <Phone className="w-4 h-4" />
-            <span className="text-sm md:text-base">Contact Us</span>
-            <ArrowRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
-          </button>
-        </div>
-
-        {/* Quick Info Tags */}
-        {project.description && (
-          <div className="flex flex-wrap gap-2 mt-3">
-            <span className="px-2 py-1 bg-[#C9862b]/20 text-[#C9862b] text-xs rounded-full border border-[#C9862b]/30">
-              NMRDA Approved
-            </span>
-            <span className="px-2 py-1 bg-green-500/20 text-green-600 text-xs rounded-full border border-green-500/30">
-              Bank Finance
-            </span>
-          </div>
-        )}
-      </div>
-
-      {/* Corner glow - only on hover */}
-      {isHovered && (
-        <div className="absolute -bottom-2 -right-2 w-20 h-20 bg-[#C9862b]/30 rounded-full blur-xl opacity-100 transition-opacity pointer-events-none"></div>
-      )}
-    </div>
-  )
-}
+const otherProjectsList = [
+  { title: "Mahalaxmi Nagar-50", location: "MOUZA - SUMTHANA", status: "Ongoing", img: "/project_M-50.webp" },
+  { title: "Mahalaxmi Nagar-45", location: "MOUZA - SUMTHANA", status: "Ongoing", img: "/project_M-45.jpg" },
+  { title: "Mahalaxmi Nagar-49", location: "MOUZA - SONDAPAR", status: "Ongoing", img: "/project_M-49.jpeg" },
+  { title: "Mahalaxmi Nagar-40", location: "MOUZA - KOTEWADA", status: "Ongoing", img: "/M-40-PROJECT.webp" },
+  { title: "Mahalaxmi Nagar-38", location: "MOUZA - MHASALA", status: "Ongoing", img: "/project_M-38.webp" },
+  { title: "Mahalaxmi Nagar-31", location: "MOUZA - PIPLA", status: "Ongoing", img: "/project_M-31.webp" },
+  { title: "Mahalaxmi Nagar-30", location: "MOUZA - PIPLA", status: "Ongoing", img: "/project_M-30.webp" },
+  { title: "Mahalaxmi Nagar-47", location: "KORADI ROAD", status: "Ongoing", img: "/project_M-47.jpg" },
+]
 
 export function ProjectsSection() {
-  const [activeTab, setActiveTab] = useState<"all" | "completed" | "ongoing" | "upcoming"  >("all")
-  const [isVisible, setIsVisible] = useState(false)
-  const sectionRef = useRef<HTMLElement>(null)
-  const hasAnimated = useRef(false)
+  const [modalImage, setModalImage] = useState<string | null>(null)
+  const [showOther, setShowOther] = useState(true)
 
-  // Intersection Observer
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting && !hasAnimated.current) {
-            setIsVisible(true)
-            hasAnimated.current = true
-          }
-        })
-      },
-      { threshold: 0.1, rootMargin: '100px' }
-    )
-
-    if (sectionRef.current) observer.observe(sectionRef.current)
-    return () => observer.disconnect()
-  }, [])
-
-  const allProjects = useMemo(() => sortProjectsDescending([
-    ...projects.completed,
-    ...projects.ongoing,
-    ...projects.upcoming
-  ]), [])
-
-  const filteredProjects = useMemo(() =>
-    activeTab === "all"
-      ? allProjects
-      : allProjects.filter((project) => project.status === activeTab),
-    [activeTab, allProjects]
-  )
+  const handleInquiry = (title: string, sizeRange: string) => {
+    const text = `Hi, I am interested in ${title} (${sizeRange}) at Mahalaxmi Nagar 51 Anaya. Please share layout details and price breakdown.`
+    window.open(`https://wa.me/919922638418?text=${encodeURIComponent(text)}`, "_blank")
+  }
 
   return (
-    <section ref={sectionRef} id="projects" className="py-20 lg:py-32 bg-white relative overflow-hidden">
-      {/* Static background - removed animations */}
-      <div className="absolute inset-0 opacity-30 pointer-events-none">
-        <div className="absolute top-0 left-0 w-72 h-72 bg-[#C9862b]/20 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-0 right-0 w-72 h-72 bg-[#30534A]/20 rounded-full blur-3xl"></div>
-      </div>
+    <section id="projects" className="py-14 sm:py-20 bg-white border-b border-stone-100">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
 
-      <div className="max-w-[90%] mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Section Header */}
-        <div className={`flex flex-col lg:flex-row justify-between items-start lg:items-center gap-8 mb-12 transition-all duration-700 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-          <div>
-            <div className="inline-flex items-center gap-2 mb-3 px-4 py-2 bg-[#C9862b]/20 rounded-full border border-[#C9862b]/40">
-              <div className="w-2 h-2 bg-[#C9862b] rounded-full"></div>
-              <span className="text-[#30534A] font-semibold text-sm uppercase tracking-wider">
-                Portfolio
-              </span>
+        <div className="text-center max-w-2xl mx-auto mb-10">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#C9862b]/15 text-[#a86a1a] text-xs font-bold uppercase tracking-wider mb-2">
+            <Sparkles size={12} className="text-[#C9862b]" />
+            MAHARERA PP1190002602003 · NMRDA
+          </div>
+          <h2
+            className="text-2xl sm:text-4xl font-extrabold text-[#1e3831] leading-tight mb-2"
+            style={{ fontFamily: "'Poppins', sans-serif" }}
+          >
+            Plot Collections &amp; <span style={{ color: "#C9862b" }}>Master Plan</span>
+          </h2>
+          <p className="text-xs sm:text-sm text-stone-600">
+            Choose from 1,130 sq.ft to 5,000 sq.ft RERA sanctioned residential plots at Mouza Sumthana.
+          </p>
+        </div>
+
+        {/* Masterplan Preview Banner */}
+        <div className="mb-10 rounded-2xl overflow-hidden bg-stone-900 border border-stone-200 relative group">
+          <div className="relative h-44 sm:h-64 overflow-hidden">
+            <img
+              src="/m51-club-aerial.jpeg"
+              alt="Mahalaxmi Nagar 51 Masterplan"
+              className="w-full h-full object-cover opacity-80 group-hover:scale-105 transition-transform duration-700"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-transparent" />
+            <div className="absolute inset-0 p-5 sm:p-8 flex flex-col justify-between text-white">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] sm:text-xs font-bold tracking-widest uppercase text-[#C9862b] bg-black/40 px-3 py-1 rounded-full backdrop-blur-xs">
+                  78-Acre Integrated Township
+                </span>
+                <button
+                  onClick={() => setModalImage("/m51-club-aerial.jpeg")}
+                  className="bg-white/20 hover:bg-[#C9862b] text-white px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 backdrop-blur-xs transition-colors cursor-pointer"
+                >
+                  <Maximize2 size={13} />
+                  <span>Enlarge View</span>
+                </button>
+              </div>
+              <div className="max-w-xl">
+                <h3 className="text-lg sm:text-2xl font-extrabold mb-1" style={{ fontFamily: "'Poppins', sans-serif" }}>
+                  Sanctioned Master Layout &amp; Boulevards
+                </h3>
+                <p className="text-xs sm:text-sm text-stone-200 line-clamp-2">
+                  Engineered with 9m, 12m, and 18m internal concrete roads, underground utilities, manicured road medians, and dedicated civic open spaces.
+                </p>
+              </div>
             </div>
-            <h2 className="text-4xl lg:text-5xl font-bold text-[#30534A] mt-4">Our Projects</h2>
-            <p className="text-[#30534A]/60 text-lg mt-4 max-w-2xl">
-              Explore our portfolio of completed, ongoing, and upcoming developments
-            </p>
           </div>
         </div>
 
-        {/* Filter Tabs */}
-        <div className={`flex flex-wrap justify-center lg:justify-start gap-3 mb-8 transition-all duration-700 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-          {[
-            { label: "All Projects", value: "all", icon: "🏢" },
-            { label: "Completed", value: "completed", icon: "✓" },
-            { label: "Ongoing", value: "ongoing", icon: "⚡" },
-            { label: "Upcoming", value: "upcoming", icon: "📅" },
-            
-          ].map((tab) => (
-            <button
-              key={tab.value}
-              onClick={() => setActiveTab(tab.value as any)}
-              className={`px-5 md:px-6 py-2.5 rounded-full font-semibold transition-all text-sm md:text-base ${
-                activeTab === tab.value
-                  ? "bg-gradient-to-r from-[#30534A] to-[#C9862b] text-white shadow-lg shadow-[#30534A]/50"
-                  : "bg-white/5 text-[#30534A]/70 hover:bg-white/10 border border-[#30534A]/20 hover:border-[#C9862b]/40"
-              }`}
+        {/* 4 Plot Collection Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-14">
+          {PLOT_COLLECTIONS.map((plot) => (
+            <div
+              key={plot.id}
+              className="rounded-2xl border border-stone-200 bg-white overflow-hidden shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between"
             >
-              <span className="mr-1">{tab.icon}</span>
-              {tab.label}
-            </button>
+              <div>
+                {/* Image */}
+                <div className="relative h-44 overflow-hidden bg-stone-900">
+                  <img
+                    src={plot.image}
+                    alt={plot.title}
+                    className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
+                    loading="lazy"
+                  />
+                  <div className="absolute top-3 left-3 bg-[#1e3831] text-[#C9862b] text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+                    {plot.tag}
+                  </div>
+                </div>
+
+                {/* Body */}
+                <div className="p-4">
+                  <h3
+                    className="text-base font-bold text-[#1e3831] mb-1 leading-snug"
+                    style={{ fontFamily: "'Poppins', sans-serif" }}
+                  >
+                    {plot.title}
+                  </h3>
+                  <div className="text-xs font-semibold text-stone-500 mb-2">
+                    Size: <span className="text-stone-800">{plot.sizeRange}</span>
+                  </div>
+                  <div className="text-[11px] text-stone-500 mb-3 pb-3 border-b border-stone-100">
+                    {plot.facing}
+                  </div>
+
+                  {/* Highlights */}
+                  <ul className="space-y-1.5 mb-4">
+                    {plot.highlights.map((h, i) => (
+                      <li key={i} className="flex items-center gap-1.5 text-xs text-stone-600">
+                        <CheckCircle2 size={13} className="text-[#C9862b] shrink-0" />
+                        <span>{h}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+
+              {/* Footer / CTA */}
+              <div className="p-4 pt-0">
+                <div className="p-2.5 rounded-xl bg-stone-50 mb-3 text-center border border-stone-100">
+                  <span className="text-[10px] text-stone-500 uppercase tracking-wider block font-semibold">Pricing Guide</span>
+                  <span className="text-sm font-extrabold text-[#C9862b]">{plot.priceStarting}</span>
+                </div>
+                <button
+                  onClick={() => handleInquiry(plot.title, plot.sizeRange)}
+                  className="w-full py-2.5 rounded-xl bg-[#1e3831] hover:bg-[#284a42] text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Phone size={13} className="text-[#C9862b]" />
+                  Inquire This Plot
+                </button>
+              </div>
+            </div>
           ))}
         </div>
 
-        {/* Projects Grid */}
-        {filteredProjects.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-            {filteredProjects.map((project, index) => (
-              <div
-                key={project.id}
-                className={`transition-all duration-700 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}
-                style={{transitionDelay: `${index * 100}ms`}}
-              >
-                <ProjectCard project={project} index={index} />
+        {/* Other Projects Section (Ongoing Only) */}
+        <div id="other-projects" className="pt-6 border-t border-stone-200">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+            <div>
+              <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-[10px] font-bold uppercase tracking-wider mb-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                Active Developments
               </div>
-            ))}
+              <h3 className="text-xl sm:text-2xl font-extrabold text-[#1e3831]" style={{ fontFamily: "'Poppins', sans-serif" }}>
+                Other Ongoing Projects by <span style={{ color: "#C9862b" }}>Mahalaxmi Infra</span>
+              </h3>
+              <p className="text-xs text-stone-600">
+                Explore our ongoing RERA sanctioned residential plotted layouts across Nagpur.
+              </p>
+            </div>
+            <button
+              onClick={() => setShowOther(prev => !prev)}
+              className="self-start sm:self-auto text-xs font-bold text-[#1e3831] hover:text-[#C9862b] flex items-center gap-1 py-1.5 px-3 rounded-lg border border-stone-200 bg-stone-50 transition-colors cursor-pointer"
+            >
+              <span>{showOther ? "Collapse Projects" : "View All Ongoing Projects (8)"}</span>
+              <ChevronDown size={14} className={`transition-transform duration-200 ${showOther ? "rotate-180" : ""}`} />
+            </button>
           </div>
-        ) : (
-          <div className="text-center py-16">
-            <div className="text-6xl mb-4">🏗️</div>
-            <p className="text-[#30534A]/60 text-lg">
-              No projects available under this category.
-            </p>
-          </div>
-        )}
+
+          {showOther && (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4">
+              {otherProjectsList.map((p) => (
+                <div
+                  key={p.title}
+                  className="rounded-xl overflow-hidden border border-stone-200 bg-white hover:shadow-lg transition-all duration-300 group flex flex-col justify-between"
+                >
+                  <div className="relative h-32 sm:h-36 overflow-hidden bg-stone-900">
+                    <img
+                      src={p.img}
+                      alt={p.title}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      loading="lazy"
+                    />
+                    <div className="absolute top-2 left-2 bg-emerald-600 text-white text-[9px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider flex items-center gap-1 shadow-xs">
+                      <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
+                      Ongoing
+                    </div>
+                  </div>
+                  <div className="p-3">
+                    <h4 className="text-xs sm:text-sm font-bold text-[#1e3831] truncate mb-0.5">
+                      {p.title}
+                    </h4>
+                    <p className="text-[10px] sm:text-xs text-stone-500 font-medium truncate mb-2">
+                      {p.location}
+                    </p>
+                    <a
+                      href={`https://wa.me/919922638418?text=${encodeURIComponent(`Hi, I'm interested in "${p.title}" at ${p.location}. Could you share more details?`)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full py-1.5 rounded-lg border border-stone-200 hover:border-[#C9862b] hover:bg-[#C9862b]/5 text-[#1e3831] text-[10px] sm:text-xs font-semibold flex items-center justify-center gap-1 transition-colors"
+                    >
+                      <Phone size={10} className="text-[#C9862b]" />
+                      <span>Inquire Now</span>
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
       </div>
 
-      <style jsx>{`
-        .line-clamp-2 {
-          display: -webkit-box;
-          -webkit-line-clamp: 2;
-          -webkit-box-orient: vertical;
-          overflow: hidden;
-        }
-
-        .line-clamp-3 {
-          display: -webkit-box;
-          -webkit-line-clamp: 3;
-          -webkit-box-orient: vertical;
-          overflow: hidden;
-        }
-      `}</style>
+      {/* Fullscreen Masterplan Modal */}
+      {modalImage && (
+        <div
+          className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4"
+          onClick={() => setModalImage(null)}
+        >
+          <div className="relative max-w-5xl w-full max-h-[90vh] flex flex-col items-center">
+            <button
+              onClick={() => setModalImage(null)}
+              className="absolute -top-10 right-0 text-white hover:text-[#C9862b] text-sm font-semibold flex items-center gap-1 cursor-pointer"
+            >
+              Close [ESC]
+            </button>
+            <img
+              src={modalImage}
+              alt="Mahalaxmi Nagar 51 Enlarge Layout"
+              className="w-full max-h-[82vh] object-contain rounded-xl shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            />
+          </div>
+        </div>
+      )}
     </section>
   )
 }
+

@@ -1,381 +1,423 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
-import { ArrowRight, MapPin, Award, TrendingUp, Phone, X } from "lucide-react"
-import Script from "next/script"
+import { useEffect, useState, useCallback } from "react"
+import { useRouter } from "next/navigation"
+import { ArrowRight, MapPin, ShieldCheck, Sparkles, Compass, Phone, MessageSquare, CheckCircle2, Send } from "lucide-react"
+import { normalizePhone10, isBlockedOrFakePhone10, recordSubmittedPhone } from "@/lib/form-protection"
+
+const TOWNSHIP_SPECS = [
+  { value: "78+",  unit: "Acres",  label: "Township" },
+  { value: "524",  unit: "Plots",  label: "RERA Plots" },
+  { value: "30+",  unit: "Luxury", label: "Amenities" },
+  { value: "90%",  unit: "Loan",   label: "Financing" },
+]
+
+type SubmitStatus = "idle" | "error" | "name" | "phone"
 
 export function HeroSection() {
-  const videoRef = useRef<HTMLDivElement>(null)
+  const router = useRouter()
   const [isLoaded, setIsLoaded] = useState(false)
-  const [scriptLoaded, setScriptLoaded] = useState(false)
-  const [isVideoVisible, setIsVideoVisible] = useState(false)
-  const [showPhoneHeader, setShowPhoneHeader] = useState(false)
-  const [leadForm, setLeadForm] = useState({ name: "", phone: "",message:""})
-  const heroSectionRef = useRef<HTMLDivElement>(null)
+  const [name, setName] = useState("")
+  const [mobile, setMobile] = useState("")
+  const [plotCategory, setPlotCategory] = useState("Executive Villa Plot (1,130 - 1,500 Sq.Ft)")
+  const [honeypot, setHoneypot] = useState("")
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitStatus, setSubmitStatus] = useState<SubmitStatus>("idle")
 
-  // Delay video initialization for better performance
   useEffect(() => {
-    setIsLoaded(true)
-    
-    // Delay video load by 1 second to prioritize critical content
-    const timer = setTimeout(() => {
-      setIsVideoVisible(true)
-    }, 1000)
-
-    return () => clearTimeout(timer)
+    const raf = requestAnimationFrame(() => setIsLoaded(true))
+    return () => cancelAnimationFrame(raf)
   }, [])
 
-  // Initialize video player only when script is loaded AND video should be visible
-  useEffect(() => {
-    if (!scriptLoaded || !isVideoVisible || !videoRef.current) return
-
-    if (window.cloudinary) {
-      try {
-        window.cloudinary.videoPlayer('cloudinary-player', {
-          cloud_name: 'dxujnm2sl',
-          publicId: 'Mahalaxmi_1_1_v6khvx',
-          controls: false,
-          autoplay: true,
-          loop: true,
-          muted: true,
-          fluid: false,
-          playsinline: true,
-          bigPlayButton: false,
-          showLogo: false,
-          preload: 'none', // Changed from 'auto' for better performance
-        })
-      } catch (error) {
-        console.error('Video player initialization failed:', error)
-      }
-    }
-  }, [scriptLoaded, isVideoVisible])
-
-  // Detect scroll to show phone header
-  useEffect(() => {
-    const handleScroll = () => {
-      if (heroSectionRef.current) {
-        const heroBottom = heroSectionRef.current.getBoundingClientRect().bottom
-        setShowPhoneHeader(heroBottom < 0)
-      }
-    }
-
-    window.addEventListener("scroll", handleScroll)
-    return () => window.removeEventListener("scroll", handleScroll)
+  const scrollTo = useCallback((id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" })
   }, [])
 
-  const handleScrollToSection = (sectionId: string) => {
-    const element = document.getElementById(sectionId)
-    if (element) {
-      element.scrollIntoView({ behavior: "smooth" })
-    }
-  }
+  const scrollToContact  = useCallback(() => scrollTo("contact"),  [scrollTo])
+  const scrollToProjects = useCallback(() => scrollTo("projects"), [scrollTo])
 
-  const handleLeadFormSubmit = (e: React.FormEvent) => {
+  const handleMobileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = e.target.value.replace(/\D/g, "").slice(0, 10)
+    setMobile(raw)
+    if (submitStatus !== "idle") setSubmitStatus("idle")
+  }, [submitStatus])
+
+  const handleSubmit = useCallback(async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    if (leadForm.name && leadForm.message && leadForm.phone) {
-      console.log("Lead form submitted:", leadForm)
-      setLeadForm({ name: "", message: "", phone: "" })
-      // You can add API call here
-    }
-  }
 
-  const handleDirectCall = () => {
-    window.location.href = "tel:+919922638418"
-  }
+    if (honeypot.trim() !== "") return
+
+    const trimmedName = name.trim()
+    if (!trimmedName) {
+      setSubmitStatus("name")
+      return
+    }
+
+    const phone10 = normalizePhone10(mobile)
+    if (isBlockedOrFakePhone10(phone10)) {
+      setSubmitStatus("phone")
+      return
+    }
+
+    setIsSubmitting(true)
+    setSubmitStatus("idle")
+    try {
+      const formData = new FormData()
+      formData.append("access_key", "4a812223-4e48-4fb5-8cef-4ecbbc996bf6")
+      formData.append("name", trimmedName)
+      formData.append("subject", `New Inquiry: Mahalaxmi Nagar 51 (${plotCategory}) - Hero Form`)
+      formData.append(
+        "message",
+        `Name: ${trimmedName}\nMobile: ${phone10}\nPlot Category: ${plotCategory}\nSource: Hero Section Form\nAssigned Desk: Umesh Wandhare (+91 9922638418)`
+      )
+
+      const res = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        body: formData,
+      })
+      const data = await res.json()
+
+      if (data.success) {
+        recordSubmittedPhone(phone10)
+        if (typeof window !== "undefined") {
+          localStorage.setItem("formSubmitted", "true")
+          localStorage.setItem("formSubmittedAt", Date.now().toString())
+          sessionStorage.setItem("hideContactPopupOnce", "true")
+        }
+        router.push("/thank-you")
+      } else {
+        setSubmitStatus("error")
+        setIsSubmitting(false)
+      }
+    } catch {
+      setSubmitStatus("error")
+      setIsSubmitting(false)
+    }
+  }, [honeypot, mobile, name, plotCategory, router])
 
   return (
-    <>
-      {/* Load Cloudinary scripts asynchronously with Next.js Script component */}
-      {isVideoVisible && (
-        <>
-          <Script
-            src="https://unpkg.com/cloudinary-video-player@1.10.6/dist/cld-video-player.min.js"
-            strategy="lazyOnload"
-            onLoad={() => setScriptLoaded(true)}
-          />
-          <link
-            rel="stylesheet"
-            href="https://unpkg.com/cloudinary-video-player@1.10.6/dist/cld-video-player.min.css"
-          />
-        </>
-      )}
+    <section className="relative min-h-[88vh] sm:min-h-[92vh] flex items-center pt-28 sm:pt-36 pb-16 sm:pb-20 overflow-hidden bg-[#0c1a15]">
+      {/* Background Image */}
+      <div className="absolute inset-0 z-0">
+        <img
+          src="/m51-entrance-gate.jpeg"
+          alt="Mahalaxmi Nagar 51 Anaya Township Entrance"
+          className="w-full h-full object-cover object-center scale-105 transition-transform duration-1000 opacity-50"
+          fetchPriority="high"
+          decoding="sync"
+          width={1440}
+          height={900}
+        />
+      </div>
 
-      {/* Sticky Phone Header - Shows after scrolling past hero */}
-      {showPhoneHeader && (
-        <div className="fixed top-0 left-0 right-0 z-50 bg-gradient-to-r from-[#30534A] to-[#30534A]/90 border-b border-white/20 shadow-lg">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Phone className="w-5 h-5 text-[#C9862b]" />
-              <span className="text-white font-semibold">+91 9922638418</span>
-              <span className="text-white/70 text-sm">Click to Call</span>
-            </div>
-            <button
-              onClick={handleDirectCall}
-              className="px-6 py-2 bg-[#C9862b] hover:bg-[#C9862b]/90 text-white rounded-lg font-semibold transition-all hover:scale-105"
-            >
-              Call Now
-            </button>
-          </div>
-        </div>
-      )}
+      {/* Modern Directional Lighting Overlay */}
+      <div
+        className="absolute inset-0 z-[1] pointer-events-none"
+        style={{
+          background:
+            "linear-gradient(110deg, rgba(12,26,21,0.96) 0%, rgba(12,26,21,0.88) 50%, rgba(12,26,21,0.65) 85%, rgba(12,26,21,0.45) 100%)",
+        }}
+      />
 
-      <section ref={heroSectionRef} className="relative min-h-screen flex items-center justify-center overflow-hidden">
-        {/* Video Background with lazy loading */}
-        <div className="absolute inset-0 z-0">
-          {/* Placeholder gradient until video loads */}
-          <div className="absolute inset-0 bg-gradient-to-br from-[#30534A] via-[#2a453d] to-[#1f3530]" />
-          
-          {isVideoVisible && (
-            <div ref={videoRef} className="w-full h-full">
-              <video
-                id="cloudinary-player"
-                className="cld-video-player"
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'cover',
-                  position: 'absolute',
-                  top: 0,
-                  left: 0,
-                  filter: 'brightness(0.9)'
-                }}
-              />
-            </div>
-          )}
-          
-          {/* Gradient overlay */}
-          <div className="absolute inset-0 pointer-events-none" />
-        </div>
+      {/* Main Content Grid */}
+      <div className="relative z-10 w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid lg:grid-cols-[1.15fr_0.85fr] items-center gap-8 lg:gap-12">
 
-        {/* Simplified background elements - removed continuous animations */}
-        <div className="absolute inset-0 opacity-20 pointer-events-none z-[1]">
-          <div className="absolute top-1/4 left-1/4 w-64 sm:w-96 h-64 sm:h-96 bg-[#C9862b]/30 rounded-full blur-3xl"></div>
-          <div className="absolute bottom-1/4 right-1/4 w-64 sm:w-96 h-64 sm:h-96 bg-[#30534A]/30 rounded-full blur-3xl"></div>
-        </div>
+          {/* LEFT: Project Headline & Story */}
+          <div className="flex flex-col justify-center">
 
-        {/* Content */}
-        <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
-          <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-center">
-            {/* Left Column - Hero Content */}
-            <div className="text-left lg:text-left">
-              {/* Main Heading */}
-              <div
-                className={`transition-all duration-700 ${
-                  isLoaded ? "opacity-100 translate-y-0" : "opacity-0 translate-y-10"
-                }`}
-              >
-                <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-5xl xl:text-6xl font-bold text-white mb-4 sm:mb-6 leading-tight">
-                  Build Your Dream Home <br />
-                  <span className="relative inline-block">
-                    <span className="bg-gradient-to-r from-[#C9862b] via-[#f5d76e] to-[#C9862b] text-transparent bg-clip-text font-extrabold">
-                      With Mahalaxmi Infra
-                    </span>
-                    <div className="absolute -bottom-1 left-0 right-0 h-1 bg-gradient-to-r from-[#C9862b] via-[#f5d76e] to-[#C9862b] opacity-70"></div>
-                  </span>
-                </h1>
-              </div>
-
-              {/* Price Section */}
-              <div
-                className={`transition-all duration-700 delay-100 ${
-                  isLoaded ? "opacity-100 translate-y-0" : "opacity-0 translate-y-10"
-                }`}
-              >
-                <div className="inline-block bg-gradient-to-r from-[#C9862b] to-[#C9862b]/80 px-6 py-3 rounded-lg mb-6">
-                  <p className="text-white font-bold text-lg sm:text-xl">
-                    Starting ₹ <span className="text-2xl">23</span> Lakh
-                  </p>
-                </div>
-              </div>
-
-              {/* Subtitle */}
-              <div
-                className={`transition-all duration-700 delay-200 ${
-                  isLoaded ? "opacity-100 translate-y-0" : "opacity-0 translate-y-10"
-                }`}
-              >
-                <h2 className="text-lg sm:text-xl text-white/95 mb-6 leading-relaxed">
-                  Residential & Commercial Plots in Heart Of Nagpur
-                </h2>
-              </div>
-
-              {/* Location Info */}
-              <div
-                className={`transition-all duration-700 delay-300 ${
-                  isLoaded ? "opacity-100 translate-y-0" : "opacity-0 translate-y-10"
-                }`}
-              >
-                <div className="inline-flex items-start gap-2 sm:gap-3 bg-black/30 backdrop-blur-md border border-white/20 rounded-2xl p-3 sm:p-4 mb-6 max-w-full">
-                  <MapPin className="w-5 h-5 text-[#C9862b] flex-shrink-0 mt-0.5" />
-                  <p className="text-sm text-white/90 leading-relaxed">
-                    <span className="font-semibold text-white">Prime Locations:</span> Bhandara Road , umred Road , kamti Road , plot starting 23 lakh
-                  </p>
-                </div>
-              </div>
-
-              {/* CTA Buttons */}
-              <div
-                className={`transition-all duration-700 delay-400 flex flex-col gap-3 mb-6 ${
-                  isLoaded ? "opacity-100 translate-y-0" : "opacity-0 translate-y-10"
-                }`}
-              >
-                <button 
-                  onClick={() => handleScrollToSection("contact")}
-                  className="group px-6 sm:px-8 py-3 bg-gradient-to-r from-[#30534A] to-[#30534A]/90 hover:from-[#30534A]/90 hover:to-[#30534A] text-white rounded-xl font-bold text-sm sm:text-base transition-all duration-300 flex items-center justify-center gap-2 shadow-2xl hover:shadow-[#30534A]/50 hover:scale-105 border border-white/20"
+            {/* Badges */}
+            <div className={`transition-all duration-500 ${isLoaded ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}>
+              <div className="flex flex-wrap items-center gap-2 mb-4">
+                <span
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] sm:text-xs font-bold tracking-wider uppercase text-white shadow-xs"
+                  style={{
+                    background: "linear-gradient(135deg, #C9862b, #a86a1a)",
+                    fontFamily: "'Poppins', sans-serif",
+                  }}
                 >
-                  Contact Us Now
-                  <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
-                </button>
-                <button 
-                  onClick={() => handleScrollToSection("projects")}
-                  className="px-6 sm:px-8 py-3 bg-white/10 hover:bg-white/20 backdrop-blur-md text-white rounded-xl font-bold text-sm sm:text-base transition-all duration-300 border-2 border-white/30 hover:scale-105 hover:border-[#C9862b]/70 shadow-lg"
-                >
-                  Explore Projects
-                </button>
-              </div>
+                  <Sparkles size={12} className="text-white" />
+                  FLAGSHIP TOWNSHIP
+                </span>
 
-              {/* Investment Highlight */}
-              <div
-                className={`transition-all duration-700 delay-500 inline-flex items-center gap-2 bg-gradient-to-r from-[#C9862b] to-[#C9862b]/90 py-2 px-4 rounded-full shadow-2xl border border-white/20 ${
-                  isLoaded ? "opacity-100 translate-y-0" : "opacity-0 translate-y-10"
-                }`}
-              >
-                <TrendingUp className="w-4 h-4 text-white" />
-                <h3 className="text-white text-xs sm:text-sm font-bold">
-                  Best Investment in MIHAN</h3>
+                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[10px] sm:text-xs font-semibold text-white/90 bg-white/10 border border-white/15 backdrop-blur-xs">
+                  <ShieldCheck size={13} className="text-[#C9862b]" />
+                  MahaRERA: PP1190002602003 · NMRDA
+                </span>
               </div>
             </div>
 
-            {/* Right Column - Lead Form */}
+            {/* Headline */}
             <div
-              className={`transition-all duration-700 delay-300 ${
-                isLoaded ? "opacity-100 translate-y-0" : "opacity-0 translate-y-10"
-              }`}
+              className={`transition-all duration-600 ${isLoaded ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"}`}
+              style={{ transitionDelay: "60ms" }}
             >
-              <div className="bg-white/10 backdrop-blur-md border border-white/30 rounded-3xl p-6 sm:p-8 shadow-2xl">
-                <h3 className="text-xl sm:text-2xl font-bold text-white mb-6">Get Enquiry</h3>
-                
-                <form onSubmit={handleLeadFormSubmit} className="space-y-4">
-                  {/* Name Input */}
-                  <div>
-                    <label className="block text-white/80 text-sm font-semibold mb-2">
-                      Full Name <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={leadForm.name}
-                      onChange={(e) => setLeadForm({ ...leadForm, name: e.target.value })}
-                      required
-                      placeholder="Enter your name"
-                      className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder:text-white/40 focus:border-[#C9862b] focus:outline-none transition-all"
-                    />
+              <h1
+                style={{
+                  fontFamily: "'Poppins', sans-serif",
+                  fontSize: "clamp(2rem, 4vw, 3.8rem)",
+                  fontWeight: 800,
+                  lineHeight: 1.15,
+                  color: "#ffffff",
+                }}
+                className="mb-3 text-balance"
+              >
+                Mahalaxmi Nagar 51
+                <br />
+                <span style={{ color: "#C9862b" }}>Anaya Township</span>
+              </h1>
+
+              <p className="text-sm sm:text-base text-stone-200/90 leading-relaxed max-w-xl mb-5 font-normal">
+                Nagpur&apos;s premier 78-acre low-density gated plotted enclave at <strong className="text-white font-semibold">Mouza Sumthana</strong>, directly touching the <strong className="text-[#C9862b] font-semibold">Samruddhi Mahamarg Corridor</strong>, just 7 mins from MIHAN SEZ &amp; AIIMS.
+              </p>
+            </div>
+
+            {/* Quick Location & Pricing Chips */}
+            <div
+              className={`flex flex-wrap items-center gap-2.5 mb-6 transition-all duration-600 ${isLoaded ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"}`}
+              style={{ transitionDelay: "120ms" }}
+            >
+              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-stone-200 text-xs font-medium">
+                <MapPin size={13} className="text-[#C9862b]" />
+                Mouza Sumthana, Nagpur
+              </div>
+
+              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#C9862b]/20 border border-[#C9862b]/40 text-[#f5caa0] text-xs font-bold">
+                <span>Plots from ₹35.40 Lakh*</span>
+              </div>
+
+              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-emerald-300 text-xs font-medium">
+                <CheckCircle2 size={13} className="text-emerald-400" />
+                1,130 to 5,000 Sq.Ft RL Plots
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div
+              className={`flex flex-wrap items-center gap-3 mb-8 transition-all duration-600 ${isLoaded ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"}`}
+              style={{ transitionDelay: "180ms" }}
+            >
+              <button
+                onClick={scrollToContact}
+                className="px-6 py-3.5 rounded-xl text-white font-bold text-xs sm:text-sm uppercase tracking-wider transition-all duration-300 shadow-xl hover:shadow-2xl flex items-center gap-2 cursor-pointer active:scale-95"
+                style={{
+                  background: "linear-gradient(135deg, #C9862b 0%, #a86a1a 100%)",
+                  fontFamily: "'Poppins', sans-serif",
+                }}
+              >
+                <span>Book Site Visit</span>
+                <ArrowRight size={15} />
+              </button>
+
+              <button
+                onClick={scrollToProjects}
+                className="px-5 py-3.5 rounded-xl border border-white/20 bg-white/5 hover:bg-white/10 text-white font-semibold text-xs sm:text-sm transition-all duration-300 flex items-center gap-2 cursor-pointer active:scale-95"
+              >
+                <Compass size={15} className="text-[#C9862b]" />
+                <span>Explore Masterplan</span>
+              </button>
+
+              <a
+                href="tel:+919922638418"
+                className="sm:hidden px-4 py-3.5 rounded-xl bg-white/10 border border-white/15 text-white font-semibold text-xs flex items-center gap-1.5"
+              >
+                <Phone size={14} className="text-[#C9862b]" />
+                +91 9922638418
+              </a>
+            </div>
+
+            {/* 4 Counter Badges */}
+            <div
+              className={`grid grid-cols-4 gap-2 sm:gap-4 max-w-xl transition-all duration-600 ${isLoaded ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"}`}
+              style={{ transitionDelay: "240ms" }}
+            >
+              {TOWNSHIP_SPECS.map((spec) => (
+                <div
+                  key={spec.label}
+                  className="rounded-xl p-2.5 sm:p-3 text-center bg-white/5 border border-white/10 backdrop-blur-xs"
+                >
+                  <div
+                    className="text-lg sm:text-2xl font-extrabold text-[#C9862b] leading-none"
+                    style={{ fontFamily: "'Poppins', sans-serif" }}
+                  >
+                    {spec.value}
                   </div>
+                  <div className="text-[10px] text-stone-300 font-semibold uppercase tracking-wider mt-1">
+                    {spec.unit}
+                  </div>
+                  <div className="text-[10px] text-stone-400 font-medium mt-0.5 truncate">{spec.label}</div>
+                </div>
+              ))}
+            </div>
 
-                 
+          </div>
 
-                  {/* Mobile Number Input */}
-                  <div>
-                    <label className="block text-white/80 text-sm font-semibold mb-2">
-                      Mobile Number <span className="text-red-500">*</span>
-                    </label>
+          {/* RIGHT: Starting Inquiry Form */}
+          <div className="flex flex-col items-center lg:items-end justify-center">
+            <div className="w-full max-w-[420px] rounded-2xl overflow-hidden bg-white shadow-2xl border border-stone-200">
+              {/* Header */}
+              <div className="p-4 sm:p-5 bg-[#1e3831] text-white border-b border-[#C9862b]/30">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#C9862b]/20 text-[#f5caa0] text-[10px] font-bold uppercase tracking-wider border border-[#C9862b]/30">
+                    <Sparkles size={10} className="text-[#C9862b]" />
+                    INSTANT BROCHURE &amp; PRICE LIST
+                  </span>
+                  <span className="text-[9px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
+                    NMRDA · RERA
+                  </span>
+                </div>
+                <h2
+                  className="text-lg sm:text-xl font-extrabold text-white leading-snug"
+                  style={{ fontFamily: "'Poppins', sans-serif" }}
+                >
+                  Book Free Site Visit &amp; <span style={{ color: "#C9862b" }}>Plot Inquiry</span>
+                </h2>
+                <p className="text-[11px] text-stone-300 mt-0.5">
+                  Get masterplan layout, availability &amp; bank loan details.
+                </p>
+              </div>
+
+              {/* Form */}
+              <form onSubmit={handleSubmit} className="p-4 sm:p-5 space-y-3 text-stone-900">
+                <input
+                  type="text"
+                  name="b_phone"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  className="hidden"
+                />
+
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-stone-600 mb-1">
+                    Full Name *
+                  </label>
+                  <input
+                    type="text"
+                    name="name"
+                    required
+                    placeholder="e.g. Ramesh Sharma"
+                    value={name}
+                    onChange={(e) => {
+                      setName(e.target.value)
+                      if (submitStatus !== "idle") setSubmitStatus("idle")
+                    }}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-[#C9862b] focus:ring-1 focus:ring-[#C9862b] text-xs sm:text-sm outline-hidden transition-all bg-stone-50/60"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-stone-600 mb-1">
+                    10-Digit Mobile Number *
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-stone-500">
+                      +91
+                    </span>
                     <input
                       type="tel"
-                      value={leadForm.phone}
-                      onChange={(e) => setLeadForm({ ...leadForm, phone: e.target.value })}
+                      name="mobile"
                       required
-                      placeholder="Enter your mobile number"
-                      className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder:text-white/40 focus:border-[#C9862b] focus:outline-none transition-all"
+                      maxLength={10}
+                      placeholder="98765 43210"
+                      value={mobile}
+                      onChange={handleMobileChange}
+                      className="w-full pl-11 pr-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-[#C9862b] focus:ring-1 focus:ring-[#C9862b] text-xs sm:text-sm outline-hidden transition-all bg-stone-50/60"
                     />
                   </div>
+                </div>
 
-                   {/* Location Input */}
-                  <div>
-                    <label className="block text-white/80 text-sm font-semibold mb-2">
-                      Message <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={leadForm.message}
-                      onChange={(e) => setLeadForm({ ...leadForm, message: e.target.value })}
-                      required
-                      placeholder="Enter your message"
-                      className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-white placeholder:text-white/40 focus:border-[#C9862b] focus:outline-none transition-all"
-                    />
-                  </div>
-
-                  {/* Submit Button */}
-                  <button
-                    type="submit"
-                    className="w-full px-6 py-3 bg-gradient-to-r from-[#C9862b] to-[#C9862b]/90 hover:from-[#C9862b]/90 hover:to-[#C9862b] text-white rounded-xl font-bold text-sm sm:text-base transition-all duration-300 hover:scale-105 shadow-lg"
+                <div>
+                  <label className="block text-[10px] font-bold uppercase tracking-wider text-stone-600 mb-1">
+                    Interested Plot Category
+                  </label>
+                  <select
+                    name="plotCategory"
+                    value={plotCategory}
+                    onChange={(e) => {
+                      setPlotCategory(e.target.value)
+                    }}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 focus:border-[#C9862b] focus:ring-1 focus:ring-[#C9862b] text-xs sm:text-sm outline-hidden transition-all bg-stone-50/60"
                   >
-                    Submit
-                  </button>
+                    <option value="Executive Villa Plot (1,130 - 1,500 Sq.Ft)">
+                      Executive Villa Plot (1,130 – 1,500 Sq.Ft)
+                    </option>
+                    <option value="Premium Boulevard Plot (1,800 - 2,500 Sq.Ft)">
+                      Premium Boulevard Plot (1,800 – 2,500 Sq.Ft)
+                    </option>
+                    <option value="Clubhouse Enclave Plot (1,500 - 2,200 Sq.Ft)">
+                      Clubhouse Enclave Plot (1,500 – 2,200 Sq.Ft)
+                    </option>
+                    <option value="Royal Estate Corner Plot (3,000 - 5,000 Sq.Ft)">
+                      Royal Estate Corner Plot (3,000 – 5,000 Sq.Ft)
+                    </option>
+                  </select>
+                </div>
 
-                  {/* Trust Badges */}
-                  <div className="pt-4 space-y-2">
-                    <div className="flex items-center gap-2 text-white/80 text-sm">
-                      <Award className="w-4 h-4 text-[#C9862b]" />
-                      <span>RERA Approved</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-white/80 text-sm">
-                      <Award className="w-4 h-4 text-[#C9862b]" />
-                      <span>NMRDA Approved</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-white/80 text-sm">
-                      <Award className="w-4 h-4 text-[#C9862b]" />
-                      <span>Bank Loan Available</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-white/80 text-sm">
-                      <Award className="w-4 h-4 text-[#C9862b]" />
-                      <span>Ready Registry</span>
-                    </div>
+                {submitStatus === "name" && (
+                  <div className="p-2.5 rounded-xl bg-red-50 text-red-700 text-xs">
+                    Please enter your full name.
                   </div>
-                </form>
+                )}
+                {submitStatus === "phone" && (
+                  <div className="p-2.5 rounded-xl bg-red-50 text-red-700 text-xs">
+                    Please enter a valid 10-digit Indian mobile number.
+                  </div>
+                )}
+                {submitStatus === "error" && (
+                  <div className="p-2.5 rounded-xl bg-red-50 text-red-700 text-xs">
+                    Submission failed. Please call our sales desk directly.
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="w-full py-3 rounded-xl text-white font-bold text-xs sm:text-sm uppercase tracking-wider transition-all duration-300 shadow-md hover:shadow-lg flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  style={{
+                    background: "linear-gradient(135deg, #C9862b 0%, #a86a1a 100%)",
+                    fontFamily: "'Poppins', sans-serif",
+                  }}
+                >
+                  {isSubmitting ? (
+                    <span>Submitting Inquiry...</span>
+                  ) : (
+                    <>
+                      <Send size={14} />
+                      <span>Get Price List &amp; Brochure</span>
+                    </>
+                  )}
+                </button>
+
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <a
+                    href="tel:+919922638418"
+                    className="py-2 text-center rounded-xl border border-stone-300 hover:border-[#C9862b] text-stone-800 font-bold text-xs transition-colors flex items-center justify-center gap-1"
+                  >
+                    <Phone size={12} className="text-[#C9862b]" />
+                    Call Direct
+                  </a>
+                  <a
+                    href="https://wa.me/919922638418?text=Hi%2C%20I%20am%20interested%20in%20Mahalaxmi%20Nagar%2051%20Anaya%20plots."
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="py-2 text-center rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 font-bold text-xs hover:bg-emerald-100 transition-colors flex items-center justify-center gap-1"
+                  >
+                    <MessageSquare size={12} className="text-emerald-600" />
+                    WhatsApp
+                  </a>
+                </div>
+              </form>
+
+              <div className="py-2 px-3 bg-stone-100 text-center text-[10px] text-stone-600 font-medium">
+                Representative: Umesh Wandhare · MAHA RERA: A50500034049
               </div>
             </div>
           </div>
 
-          {/* Stats Row - Below Content */}
-          <div
-            className={`transition-all duration-700 delay-600 grid grid-cols-3 gap-3 sm:gap-4 mt-12 sm:mt-16 max-w-2xl ${
-              isLoaded ? "opacity-100 translate-y-0" : "opacity-0 translate-y-10"
-            }`}
-          >
-            <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-xl sm:rounded-2xl p-3 sm:p-4">
-              <div className="text-2xl sm:text-3xl font-bold text-[#C9862b] mb-1">70+</div>
-              <div className="text-xs sm:text-sm text-white/80">Projects</div>
-            </div>
-            <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-xl sm:rounded-2xl p-3 sm:p-4">
-              <div className="text-2xl sm:text-3xl font-bold text-[#C9862b] mb-1">17000+</div>
-              <div className="text-xs sm:text-sm text-white/80">Happy Clients</div>
-            </div>
-            <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-xl sm:rounded-2xl p-3 sm:p-4">
-              <div className="text-2xl sm:text-3xl font-bold text-[#C9862b] mb-1">100%</div>
-              <div className="text-xs sm:text-sm text-white/80">RERA Approved</div>
-            </div>
-          </div>
         </div>
-
-        {/* Scroll Indicator - removed continuous animation */}
-        <div 
-          className={`absolute bottom-6 sm:bottom-8 left-1/2 transform -translate-x-1/2 z-10 transition-all duration-700 delay-700 ${
-            isLoaded ? "opacity-100" : "opacity-0"
-          }`}
-        >
-          <div className="w-6 h-10 border-2 border-[#C9862b] rounded-full flex items-start justify-center p-2 bg-black/20 backdrop-blur-sm">
-            <div className="w-1.5 h-2 bg-[#C9862b] rounded-full" />
-          </div>
-        </div>
-      </section>
-    </>
+      </div>
+    </section>
   )
-}
-
-// TypeScript declaration for Cloudinary
-declare global {
-  interface Window {
-    cloudinary: {
-      videoPlayer: (elementId: string, options: any) => any;
-    };
-  }
 }

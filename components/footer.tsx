@@ -1,102 +1,168 @@
-import { Mail, Phone, MapPin } from "lucide-react"
+'use client'
 
-export function Footer() {
-  const currentYear = new Date().getFullYear()
+import { Mail, Phone, MapPin, Facebook, Instagram, ShieldCheck } from "lucide-react"
+import { memo } from "react"
 
+const navLinks = [
+  { href: "#about",          label: "About Anaya"       },
+  { href: "#projects",       label: "Plot Layouts"      },
+  { href: "#amenities",      label: "30+ Amenities"     },
+  { href: "#location",       label: "Location & Transit"},
+  { href: "#other-projects", label: "Ongoing Projects"  },
+]
+
+const resourceLinks = [
+  { href: "#gallery",      label: "Township Gallery" },
+  { href: "#why-choose-us",label: "Why Invest"       },
+  { href: "#faq",          label: "Township FAQs"    },
+  { href: "#contact",      label: "Contact Executive"},
+]
+
+const CURRENT_YEAR = new Date().getFullYear()
+
+export const Footer = memo(function Footer() {
   return (
-    <footer className="bg-primary border-t-4 border-primary/50 relative overflow-hidden pt-16 pb-8">
-      <div className="max-w-[90%] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid md:grid-cols-4 gap-4 mb-12">
-          {/* Brand */}
+    <footer className="bg-[#12221d] text-white pt-12 pb-24 md:pb-12 border-t border-stone-800">
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
+
+        {/* Top Info Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1.4fr] gap-8 mb-10">
+
+          {/* Brand & Project Info */}
           <div>
-            <div className="flex items-center gap-2 mb-2 cursor-pointer">
-              <img src="/Malaxmi-Final-Logo.-2png.png" alt="Logo" className=" w-28 h-28" />
-              <span
-                style={{ fontFamily: "var(--font-heading, Poppins, sans-serif)" }}
-                className="font-bold text-white text-lg"
-              >
-                 Mahalaxmi  Infra
-              </span>
+            <div className="flex items-center gap-3 mb-3">
+              <img
+                src="/Malaxmi-Final-Logo.-2png.png"
+                alt="Mahalaxmi Infra Logo"
+                className="w-11 h-11 object-contain"
+                width={44}
+                height={44}
+              />
+              <div>
+                <span className="block text-base font-extrabold text-white tracking-tight">
+                  MAHALAXMI INFRA
+                </span>
+                <span className="block text-[9px] font-bold text-[#C9862b] uppercase tracking-wider">
+                  A TRADITION OF TRUST
+                </span>
+              </div>
             </div>
-            <p className="text-white/60 text-sm leading-relaxed">
-              Delivering premium solutions with excellence and innovation.
+
+            <p className="text-xs text-stone-300 leading-relaxed mb-4 max-w-sm">
+              Developing <strong>Mahalaxmi Nagar 51 (Anaya)</strong> — premier 78-acre residential plotted township at Mouza Sumthana, touching Samruddhi Mahamarg Corridor, Nagpur.
             </p>
-             <p className="text-white/80  mt-2 text-sm leading-relaxed">
-              MAHA RERA NO. A50500034049
-            </p>
+
+            <div className="space-y-1.5 text-[11px] text-stone-300">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 border border-white/10">
+                <ShieldCheck size={12} className="text-[#C9862b]" />
+                <span>Project MahaRERA: <strong>PP1190002602003</strong></span>
+              </div>
+              <br />
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 border border-white/10">
+                <ShieldCheck size={12} className="text-[#C9862b]" />
+                <span>Agent MahaRERA: <strong>A50500034049</strong></span>
+              </div>
+            </div>
           </div>
 
-          {/* Quick Links */}
-          <div className="mt-8 ml-8">
-            <h4
-              style={{ fontFamily: "var(--font-heading, Poppins, sans-serif)" }}
-              className="font-bold text-white mb-4"
-            >
-              Navigation
+          {/* Township Links */}
+          <div>
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#C9862b] mb-3">
+              Township
             </h4>
-            <ul className="space-y-2">
-              {[{href : "#about", label : "About"}, {href : "#amenities", label : "Amenities"}, {href : "#projects", label : "Projects"}, { label: "Gallery", href: "#gallery" },{label:"M-49 LAUNCH",href:"https://youtube.com/@mahalaxmiinfraofficial?si=5Zf6qaG6SKiPj-ln"} ].map((link) => (
-                <li key={link.href}>
-                  <a href={link.href} className="text-white/60 hover:text-white transition-colors text-sm">
-                    {link.label}
-                  </a>
+            <ul className="space-y-2 text-xs text-stone-300">
+              {navLinks.map((l) => (
+                <li key={l.href}>
+                  <a href={l.href} className="hover:text-[#C9862b] transition-colors">{l.label}</a>
                 </li>
               ))}
             </ul>
           </div>
 
           {/* Resources */}
-          <div className="mt-8 ml-8">
-            <h4
-              style={{ fontFamily: "var(--font-heading, Poppins, sans-serif)" }}
-              className="font-bold text-white mb-4"
-            >
-              Resources
+          <div>
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#C9862b] mb-3">
+              Quick Links
             </h4>
-            <ul className="space-y-2">
-              {[ { label: "User Guide", href: "#user-guide" }, { label: "News", href: "#news" }, { href: "#testimonials", label: "Testimonials" }, { href: "#contact", label: "Contact" }].map((link) => (
-                <li key={link.href}>
-                  <a href={link.href} className="text-white/60 hover:text-white transition-colors text-sm">
-                    {link.label}
-                  </a>
+            <ul className="space-y-2 text-xs text-stone-300">
+              {resourceLinks.map((l) => (
+                <li key={l.href}>
+                  <a href={l.href} className="hover:text-[#C9862b] transition-colors">{l.label}</a>
                 </li>
               ))}
             </ul>
           </div>
 
-          {/* Contact Info */}
-          <div className="mt-8 ml-8">
-            <h4
-              style={{ fontFamily: "var(--font-heading, Poppins, sans-serif)" }}
-              className="font-bold text-white mb-4"
-            >
-              Contact
+          {/* Contact Details */}
+          <div>
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#C9862b] mb-2">
+              Sales Desk
             </h4>
-            <ul className="space-y-3">
+            <p className="text-sm font-bold text-white mb-0.5">UMESH WANDHARE</p>
+            <p className="text-[11px] text-[#C9862b] mb-3">Sales Manager &amp; Representative · MahaRERA: A50500034049</p>
+
+            <ul className="space-y-2 text-xs text-stone-300">
               <li>
-               Umesh Wandhare (SALES MANAGER)
+                <a href="tel:+919922638418" className="flex items-center gap-2 hover:text-[#C9862b] transition-colors">
+                  <Phone size={13} className="text-[#C9862b]" />
+                  <span>+91 9922638418</span>
+                </a>
               </li>
-              <li className="flex items-center gap-2 text-white/60 text-sm">
-               <Phone size={14} className="text-white" />
-                Office Contact 9403738418
+              <li>
+                <a href="tel:+919403738418" className="flex items-center gap-2 hover:text-[#C9862b] transition-colors">
+                  <Phone size={13} className="text-[#C9862b]" />
+                  <span>Office: +91 9403738418</span>
+                </a>
               </li>
-              <li className="flex items-center gap-2 text-white/60 text-sm">
-                <Mail size={14} className="text-white" />
-                umeshwandhare19@gmail.com
+              <li>
+                <a href="mailto:umeshwandhare19@gmail.com" className="flex items-center gap-2 hover:text-[#C9862b] transition-colors truncate">
+                  <Mail size={13} className="text-[#C9862b]" />
+                  <span className="truncate">umeshwandhare19@gmail.com</span>
+                </a>
               </li>
-              <li className="flex items-start gap-2 text-white/60 text-sm">
-                <MapPin size={14} className="text-white mt-0.5 flex-shrink-0" />
-                 Flat No. 103, 104, Laxmivihar Apartment, Beside Hotel Airport Centre Point, Wardha Road, Somalwada, Nagpur – 440025
+              <li className="flex items-start gap-2">
+                <MapPin size={13} className="text-[#C9862b] mt-0.5 shrink-0" />
+                <span className="leading-snug">Flat 103/104, Laxmivihar Apartment, Wardha Road, Somalwada, Nagpur 440025</span>
               </li>
             </ul>
+
+            <div className="flex items-center gap-3 mt-4 pt-4 border-t border-white/10">
+              <a
+                href="https://www.facebook.com/share/18PdfPMute/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-[#C9862b] flex items-center justify-center text-white transition-colors"
+                aria-label="Facebook Page"
+              >
+                <Facebook size={14} />
+              </a>
+              <a
+                href="https://www.instagram.com/mahalaxmiinfra_ak"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-[#C9862b] flex items-center justify-center text-white transition-colors"
+                aria-label="Instagram Page"
+              >
+                <Instagram size={14} />
+              </a>
+            </div>
           </div>
+
         </div>
 
-        {/* Divider */}
-        <div className="h-px  bg-white/10 my-8"></div>
+        {/* Bottom Disclaimer */}
+        <div className="pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-stone-300 text-center sm:text-left">
+          <p>
+            &copy; {CURRENT_YEAR} Mahalaxmi Infra. All rights reserved. MahaRERA PP1190002602003 · A50500034049.
+          </p>
+          <p className="text-stone-300">
+            Mouza Sumthana, Touching Samruddhi Mahamarg Corridor, Nagpur.
+          </p>
+        </div>
 
-      
       </div>
     </footer>
   )
-}
+})
+
+Footer.displayName = "Footer"
